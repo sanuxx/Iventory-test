@@ -1,0 +1,1287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory system GM</title>
+
+    <!-- External Assets -->
+    <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=WEr_vzOfQCsmt7tOF-xDOUQMMMNcwe3N9tiLDn7OMbWBPxgqxITivnnIBr4xw9QhmhYJ5u1bsJWtc9mwiyJSCg" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://me.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9pbnZlbnRvcnktZ20tdGVzdC5vbmVhcHAuZGV2Lw"/><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alasql@1.7.3/dist/alasql.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Palette - Modern Neon/Dark */
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+
+            /* Glass Variables */
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            --backdrop-blur: 16px;
+
+            /* Text */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            /* Animated Mesh Gradient Background */
+            background-color: #0f172a;
+            background-image:
+                radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+            background-size: 200% 200%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* --- Glass Utility --- */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--backdrop-blur));
+            -webkit-backdrop-filter: blur(var(--backdrop-blur));
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+        }
+
+        /* --- Sidebar --- */
+        aside {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            margin: 16px 0 16px 16px;
+            border-radius: var(--radius);
+            transition: transform 0.3s ease;
+        }
+
+        .brand {
+            padding: 30px 24px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            text-decoration: none;
+            text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .brand i {
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px var(--primary));
+        }
+
+        .nav-links {
+            flex: 1;
+            padding: 0 16px;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 12px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: var(--glass-highlight);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: white;
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        /* --- Main Content --- */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 16px;
+            position: relative;
+        }
+
+        header {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            margin-bottom: 24px;
+            border-radius: var(--radius);
+        }
+
+        .header-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            padding-bottom: 24px;
+        }
+
+        /* Mobile Toggle */
+        .mobile-toggle {
+            display: none;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Custom Scrollbar */
+        .content-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .content-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .content-area::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* --- Components --- */
+        .card {
+            padding: 24px;
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .clickable-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .clickable-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: var(--glass-highlight);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Inputs */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        option {
+            background: #1e293b;
+        }
+
+        /* --- Grids & Tables --- */
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 600px;
+        }
+
+        th {
+            text-align: left;
+            padding: 16px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            background: var(--glass-highlight);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* --- Badges & Icons --- */
+        .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-neutral {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+        }
+
+        /* --- Modals & Toasts --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal {
+            width: 90%;
+            max-width: 600px;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.open .modal {
+            transform: scale(1);
+        }
+
+        #toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--glass-border);
+            border-left: 4px solid var(--primary);
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Stats Text */
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Flex Utils */
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .flex-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Mobile Responsiveness --- */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+                overflow: auto;
+            }
+
+            aside {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 50;
+                transform: translateX(-100%);
+                margin: 0;
+                width: 80%;
+                max-width: 300px;
+                background: #0f172a;
+                /* Solid background for mobile menu */
+            }
+
+            aside.open {
+                transform: translateX(0);
+            }
+
+            main {
+                padding: 10px;
+                width: 100%;
+            }
+
+            header {
+                padding: 0 15px;
+                margin-bottom: 15px;
+            }
+
+            .mobile-toggle {
+                display: block;
+                margin-right: 15px;
+            }
+
+            .grid-4,
+            .grid-2 {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .card {
+                padding: 15px;
+                margin-bottom: 15px;
+            }
+
+            .header-title {
+                font-size: 1.25rem;
+            }
+
+            /* Overlay for mobile sidebar */
+            .sidebar-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 40;
+                display: none;
+                backdrop-filter: blur(4px);
+            }
+
+            .sidebar-overlay.active {
+                display: block;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar-overlay" onclick="app.toggleSidebar()"></div>
+
+    <aside class="glass" id="sidebar">
+        <a href="#" class="brand">
+            <i class="fa-solid fa-cube"></i> Hospiflow
+        </a>
+        <div class="nav-links">
+            <a href="#dashboard" class="nav-item active" data-target="dashboard"><i class="fa-solid fa-chart-pie"></i>
+                Dashboard</a>
+            <a href="#inventory" class="nav-item" data-target="inventory"><i class="fa-solid fa-boxes-stacked"></i>
+                Inventory</a>
+            <a href="#recipes" class="nav-item" data-target="recipes"><i class="fa-solid fa-utensils"></i> Menu &
+                Recipes</a>
+            <a href="#integrations" class="nav-item" data-target="integrations"><i
+                    class="fa-solid fa-network-wired"></i> Integrations</a>
+            <a href="#purchasing" class="nav-item" data-target="purchasing"><i class="fa-solid fa-cart-shopping"></i>
+                Purchasing</a>
+            <a href="#receiving" class="nav-item" data-target="receiving"><i class="fa-solid fa-truck-ramp-box"></i>
+                Receiving</a>
+            <a href="#reports" class="nav-item" data-target="reports"><i class="fa-solid fa-chart-line"></i>
+                Analytics</a>
+            <a href="#settings" class="nav-item" data-target="settings"><i class="fa-solid fa-sliders"></i> Settings</a>
+        </div>
+    </aside>
+
+    <main>
+        <header class="glass">
+            <div style="display: flex; align-items: center;">
+                <button class="mobile-toggle" onclick="app.toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+                <div class="header-title" id="page-title">Dashboard</div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="app.resetDatabase()"><i class="fa-solid fa-rotate-right"></i>
+                    Reset</button>
+            </div>
+        </header>
+        <div class="content-area" id="main-view"></div>
+    </main>
+
+    <!-- Generic Modal -->
+    <div class="modal-overlay" id="generic-modal">
+        <div class="modal glass">
+            <div class="flex-between"
+                style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--glass-border);">
+                <h3 id="modal-title" style="font-size: 1.5rem; font-weight: 700;">Title</h3>
+                <button class="btn btn-outline"
+                    style="border:none; width: 32px; height: 32px; padding: 0; justify-content: center;"
+                    onclick="app.closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // AlaSQL Client-Side Database Engine
+        class HospiflowSQL {
+            constructor() {
+                this.initDB();
+                this.setupRouter();
+            }
+
+            initDB() {
+                alasql('CREATE localStorage DATABASE IF NOT EXISTS hospiflowDB');
+                alasql('ATTACH localStorage DATABASE hospiflowDB');
+                alasql('USE hospiflowDB');
+
+                alasql(`CREATE TABLE IF NOT EXISTS suppliers (id INT AUTO_INCREMENT PRIMARY KEY, name STRING, contact STRING, category STRING)`);
+                alasql(`CREATE TABLE IF NOT EXISTS inventory (id INT AUTO_INCREMENT PRIMARY KEY, name STRING, category STRING, qty FLOAT, unit STRING, cost FLOAT, min_level FLOAT, location STRING, supplier_id INT)`);
+                alasql(`CREATE TABLE IF NOT EXISTS recipes (id INT AUTO_INCREMENT PRIMARY KEY, name STRING, price FLOAT, category STRING)`);
+                alasql(`CREATE TABLE IF NOT EXISTS recipe_ingredients (recipe_id INT, inventory_id INT, qty FLOAT)`);
+                alasql(`CREATE TABLE IF NOT EXISTS transactions (id INT AUTO_INCREMENT PRIMARY KEY, type STRING, details STRING, amount FLOAT, created_at DATETIME)`);
+                alasql(`CREATE TABLE IF NOT EXISTS integrations (id INT AUTO_INCREMENT PRIMARY KEY, name STRING, type STRING, status STRING, last_sync DATETIME)`);
+                alasql(`CREATE TABLE IF NOT EXISTS purchase_orders (id INT AUTO_INCREMENT PRIMARY KEY, supplier_id INT, items STRING, total_cost FLOAT, status STRING, created_at DATETIME)`);
+
+                const count = alasql('SELECT COUNT(*) as cnt FROM inventory')[0].cnt;
+                if (count == 0) this.seedData();
+            }
+
+            resetDatabase() {
+                alasql('DROP TABLE IF EXISTS inventory');
+                alasql('DROP TABLE IF EXISTS suppliers');
+                alasql('DROP TABLE IF EXISTS recipes');
+                alasql('DROP TABLE IF EXISTS recipe_ingredients');
+                alasql('DROP TABLE IF EXISTS transactions');
+                alasql('DROP TABLE IF EXISTS integrations');
+                alasql('DROP TABLE IF EXISTS purchase_orders');
+                localStorage.clear();
+                location.reload();
+            }
+
+            seedData() {
+                alasql(`INSERT INTO suppliers VALUES (1, 'Sysco', 'orders@sysco.com', 'Food'), (2, 'Wine Merchants', 'sales@wine.com', 'Beverage'), (3, 'Hotel Supplies Co', 'help@hotel.com', 'Housekeeping')`);
+
+                alasql(`INSERT INTO inventory VALUES 
+                    (1, 'Burger Buns', 'Food', 45, 'pk', 4.50, 50, 'Kitchen', 1),
+                    (2, 'Beef Patty', 'Food', 20, 'kg', 12.00, 30, 'Kitchen', 1),
+                    (3, 'Cheddar Cheese', 'Food', 100, 'slices', 0.20, 50, 'Kitchen', 1),
+                    (4, 'Red Wine', 'Beverage', 8, 'btl', 15.00, 12, 'Bar', 2),
+                    (5, 'Luxury Soap', 'Amenities', 150, 'ea', 0.30, 100, 'Housekeeping', 3),
+                    (6, 'Tomato', 'Food', 10, 'kg', 2.00, 5, 'Kitchen', 1),
+                    (7, 'Bath Towel', 'Linens', 200, 'ea', 5.00, 150, 'Laundry', 3),
+                    (8, 'Shampoo 50ml', 'Amenities', 120, 'btl', 0.45, 80, 'Housekeeping', 3),
+                    (9, 'Minibar Chips', 'Minibar', 15, 'pk', 0.80, 20, 'Floor 1', 1),
+                    (10, 'Romaine Lettuce', 'Food', 12, 'kg', 3.50, 10, 'Kitchen', 1),
+                    (11, 'Salmon Fillet', 'Food', 8, 'kg', 22.00, 10, 'Kitchen', 1),
+                    (12, 'Potatoes', 'Food', 50, 'kg', 0.80, 40, 'Kitchen', 1),
+                    (13, 'Vodka', 'Beverage', 5, 'btl', 18.00, 5, 'Bar', 2),
+                    (14, 'Gin', 'Beverage', 4, 'btl', 20.00, 5, 'Bar', 2),
+                    (15, 'Tonic Water', 'Beverage', 48, 'cans', 0.50, 24, 'Bar', 2)`);
+
+                alasql(`INSERT INTO recipes VALUES 
+                    (1, 'Cheeseburger', 14.00, 'Main'), 
+                    (2, 'Glass of Wine', 10.00, 'Drinks'),
+                    (3, 'Caesar Salad', 12.00, 'Starters'),
+                    (4, 'Grilled Salmon', 24.00, 'Main'),
+                    (5, 'Truffle Fries', 8.00, 'Sides'),
+                    (6, 'Gin & Tonic', 12.00, 'Drinks'),
+                    (7, 'Vodka Martini', 14.00, 'Drinks'),
+                    (8, 'Steak Frites', 28.00, 'Main'),
+                    (9, 'Club Sandwich', 16.00, 'Main'),
+                    (10, 'Fish & Chips', 18.00, 'Main')`);
+
+                // Map ingredients (Simplified)
+                alasql(`INSERT INTO recipe_ingredients VALUES 
+                    (1, 1, 1), (1, 2, 0.2), (1, 3, 1), (1, 6, 0.1), 
+                    (2, 4, 0.2),
+                    (3, 10, 0.3), (3, 3, 0.05),
+                    (4, 11, 0.25), (4, 10, 0.1),
+                    (5, 12, 0.4),
+                    (6, 14, 0.05), (6, 15, 1),
+                    (7, 13, 0.06),
+                    (8, 2, 0.3), (8, 12, 0.3),
+                    (9, 1, 1), (9, 6, 0.2), (9, 10, 0.1),
+                    (10, 11, 0.2), (10, 12, 0.3)`);
+
+                alasql(`INSERT INTO integrations VALUES 
+                    (1, 'Oracle Micros Simphony', 'POS', 'Connected', '${new Date().toISOString()}'),
+                    (2, 'Mews PMS', 'PMS', 'Connected', '${new Date().toISOString()}'),
+                    (3, 'Quickbooks Online', 'Accounting', 'Syncing', '${new Date(Date.now() - 3600000).toISOString()}'),
+                    (4, 'UberEats Bridge', 'Delivery', 'Error', '${new Date(Date.now() - 86400000).toISOString()}')`);
+
+                this.showToast('System Seeded with Expanded Data', 'success');
+            }
+
+            setupRouter() {
+                const handleHash = () => this.renderView(window.location.hash.substring(1) || 'dashboard');
+                window.addEventListener('hashchange', handleHash);
+                handleHash();
+            }
+
+            renderView(view) {
+                // Close mobile sidebar on navigation
+                document.getElementById('sidebar').classList.remove('open');
+                document.querySelector('.sidebar-overlay').classList.remove('active');
+
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.target === view));
+                const container = document.getElementById('main-view');
+                document.getElementById('page-title').innerText = view === 'recipes' ? 'Menu & Recipes' : view.charAt(0).toUpperCase() + view.slice(1);
+                container.innerHTML = '';
+
+                container.style.opacity = '0';
+                setTimeout(() => {
+                    if (this[view]) this[view](container);
+                    else this.dashboard(container);
+                    container.style.opacity = '1';
+                }, 100);
+            }
+
+            toggleSidebar() {
+                document.getElementById('sidebar').classList.toggle('open');
+                document.querySelector('.sidebar-overlay').classList.toggle('active');
+            }
+
+            // --- VIEWS ---
+
+            dashboard(container) {
+                const totalValue = alasql('SELECT SUM(qty * cost) as val FROM inventory')[0].val || 0;
+                const lowStockCount = alasql('SELECT COUNT(*) as cnt FROM inventory WHERE qty <= min_level')[0].cnt;
+                const salesValue = alasql("SELECT SUM(amount) as val FROM transactions WHERE type = 'SALE'")[0].val || 0;
+                const wasteValue = alasql("SELECT COUNT(*) as cnt FROM transactions WHERE type = 'WASTE'")[0].cnt;
+                const catData = alasql('SELECT category, SUM(qty * cost) as val FROM inventory GROUP BY category');
+
+                container.innerHTML = `
+                    <div class="grid-4">
+                        <div class="card glass">
+                            <div class="stat-value">$${totalValue.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</div>
+                            <div class="stat-label">Total Asset Value</div>
+                        </div>
+                        <div class="card glass clickable-card" style="border-left: 4px solid var(--danger)" onclick="app.showStockAlerts()">
+                            <div class="stat-value" style="color: var(--danger); -webkit-text-fill-color: initial;">${lowStockCount}</div>
+                            <div class="stat-label">Stock Alerts (Click to View)</div>
+                        </div>
+                         <div class="card glass clickable-card" style="border-left: 4px solid var(--warning)" onclick="app.showWasteEvents()">
+                            <div class="stat-value" style="color: var(--warning); -webkit-text-fill-color: initial;">${wasteValue}</div>
+                            <div class="stat-label">Waste Events (Click to View)</div>
+                        </div>
+                        <div class="card glass" style="border-left: 4px solid var(--success)">
+                            <div class="stat-value" style="color: var(--success); -webkit-text-fill-color: initial;">$${salesValue.toLocaleString()}</div>
+                            <div class="stat-label">Total Revenue</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Demo Controls -->
+                    <div class="card glass" style="border: 1px solid rgba(99, 102, 241, 0.3);">
+                        <div class="flex-between">
+                            <h4><i class="fa-solid fa-gamepad"></i> Interactive Demo Controls</h4>
+                            <span class="badge badge-neutral">Simulation Mode</span>
+                        </div>
+                        <div class="grid-4" style="margin-top: 15px;">
+                            <button class="btn btn-primary" onclick="app.simulateRandomSale()"><i class="fa-solid fa-burger"></i> Simulate Sale</button>
+                            <button class="btn btn-primary" style="background: linear-gradient(135deg, #0ea5e9, #2563eb);" onclick="app.simulateCheckIn()"><i class="fa-solid fa-hotel"></i> Simulate Check-in</button>
+                            <button class="btn btn-danger" onclick="app.simulateRandomWaste()"><i class="fa-solid fa-trash-can"></i> Simulate Waste</button>
+                            <button class="btn btn-outline" onclick="app.simulateDelivery()"><i class="fa-solid fa-truck"></i> Simulate Delivery</button>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card glass">
+                            <h4 style="margin-bottom: 16px;">Asset Distribution</h4>
+                            <canvas id="dashChart" style="max-height: 250px;"></canvas>
+                        </div>
+                        <div class="card glass">
+                            <h4 style="margin-bottom: 16px;">Live Transaction Feed</h4>
+                            <div class="table-container">
+                                <table>
+                                    <thead><tr><th>Type</th><th>Details</th><th>Time</th></tr></thead>
+                                    <tbody>
+                                        ${alasql('SELECT * FROM transactions ORDER BY id DESC LIMIT 5').map(t => `
+                                            <tr>
+                                                <td><span class="badge ${t.type === 'SALE' ? 'badge-success' : t.type === 'WASTE' ? 'badge-danger' : 'badge-neutral'}">${t.type}</span></td>
+                                                <td>${t.details}</td>
+                                                <td style="color: var(--text-muted); font-size: 0.8rem;">${new Date(t.created_at).toLocaleTimeString()}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                new Chart(document.getElementById('dashChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: catData.map(d => d.category),
+                        datasets: [{
+                            data: catData.map(d => d.val),
+                            backgroundColor: ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#0ea5e9'],
+                            borderColor: 'transparent'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'right', labels: { color: '#94a3b8' } } }
+                    }
+                });
+            }
+
+            inventory(container) {
+                const items = alasql('SELECT * FROM inventory ORDER BY name');
+                container.innerHTML = `
+                    <div class="flex-between" style="margin-bottom:20px;">
+                        <div><input type="text" class="form-control" placeholder="Search Inventory..." onkeyup="app.filterInventory(this.value)"></div>
+                        <button class="btn btn-primary" onclick="app.openAddItemModal()"><i class="fa-solid fa-plus"></i> Add Item</button>
+                    </div>
+                    <div class="card glass table-container">
+                        <table id="inventory-table">
+                            <thead><tr><th>Name</th><th>Category</th><th>Stock</th><th>Par</th><th>Cost</th><th>Location</th><th>Action</th></tr></thead>
+                            <tbody>
+                                ${items.map(i => `
+                                    <tr style="${i.qty <= i.min_level ? 'background: rgba(239, 68, 68, 0.1)' : ''}">
+                                        <td style="font-weight:600">${i.name} ${i.qty <= i.min_level ? '<i class="fa-solid fa-triangle-exclamation" style="color: var(--danger); margin-left:5px;"></i>' : ''}</td>
+                                        <td><span class="badge badge-neutral">${i.category}</span></td>
+                                        <td style="${i.qty <= i.min_level ? 'color: var(--danger); font-weight:700' : ''}">${i.qty} ${i.unit}</td>
+                                        <td>${i.min_level}</td>
+                                        <td>$${i.cost.toFixed(2)}</td>
+                                        <td>${i.location}</td>
+                                        <td><button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="app.openEditItemModal(${i.id})"><i class="fa-solid fa-pen"></i></button></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            recipes(container) {
+                const recipes = alasql('SELECT * FROM recipes ORDER BY category, name');
+                container.innerHTML = `
+                    <div class="flex-between" style="margin-bottom: 20px;">
+                        <h2>Menu & Recipes</h2>
+                        <button class="btn btn-primary" onclick="app.showToast('Feature not enabled in demo', 'warning')"><i class="fa-solid fa-plus"></i> Add Dish</button>
+                    </div>
+                    <div class="grid-2">
+                        ${recipes.map(r => {
+                    const ings = alasql(`SELECT i.name, ri.qty, i.unit, (ri.qty * i.cost) as cost FROM recipe_ingredients ri JOIN inventory i ON ri.inventory_id = i.id WHERE ri.recipe_id = ${r.id}`);
+                    const totalCost = ings.reduce((sum, i) => sum + i.cost, 0);
+                    const margin = ((r.price - totalCost) / r.price) * 100;
+
+                    return `
+                            <div class="card glass">
+                                <div class="flex-between">
+                                    <div>
+                                        <span class="badge badge-neutral" style="font-size: 0.7rem; margin-bottom:5px;">${r.category || 'General'}</span>
+                                        <h4 style="margin-top:5px;">${r.name}</h4>
+                                    </div>
+                                    <span class="badge ${margin > 60 ? 'badge-success' : 'badge-warning'}">${margin.toFixed(0)}% Margin</span>
+                                </div>
+                                <div class="flex-between" style="margin:15px 0; font-size:0.9rem; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                                    <span>Price: <b>$${r.price.toFixed(2)}</b></span>
+                                    <span>Cost: <b>$${totalCost.toFixed(2)}</b></span>
+                                </div>
+                                <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">Ingredients</div>
+                                <ul style="padding-left:20px; color: var(--text-main); font-size:0.9rem; line-height: 1.6;">
+                                    ${ings.length > 0 ? ings.map(i => `<li>${i.qty}${i.unit} ${i.name}</li>`).join('') : '<li>No ingredients mapped</li>'}
+                                </ul>
+                            </div>
+                            `
+                }).join('')}
+                    </div>
+                `;
+            }
+
+            reports(container, startDate = '', endDate = '') {
+                // Advanced Analytics
+                let whereClause = "WHERE type='SALE'";
+                let dateFilter = "";
+                if (startDate) dateFilter += ` AND created_at >= '${startDate}'`;
+                if (endDate) dateFilter += ` AND created_at <= '${endDate}T23:59:59'`;
+
+                const totalRevenue = alasql(`SELECT SUM(amount) as val FROM transactions WHERE type='SALE' ${dateFilter}`)[0].val || 0;
+                const totalWaste = alasql(`SELECT COUNT(*) as cnt FROM transactions WHERE type='WASTE' ${dateFilter}`)[0].cnt;
+
+                // Group sales by day for Line Chart
+                const salesTrend = alasql(`SELECT DATE(created_at) as date, SUM(amount) as total FROM transactions WHERE type='SALE' ${dateFilter} GROUP BY DATE(created_at)`);
+
+                // Sales by Category (Join via Recipe Name - simplified)
+                // In real app, transaction would store recipe_id. Here we parse name.
+                const catSales = alasql(`
+                    SELECT r.category, SUM(t.amount) as total 
+                    FROM transactions t 
+                    JOIN recipes r ON t.details = r.name 
+                    WHERE t.type='SALE' ${dateFilter} 
+                    GROUP BY r.category
+                `);
+
+                container.innerHTML = `
+                    <div class="card glass">
+                        <div class="flex-between">
+                            <h3>Analytics Engine</h3>
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn btn-outline" onclick="app.reports(document.getElementById('main-view'))">Clear</button>
+                                <button class="btn btn-primary" onclick="app.filterReports()">Run Report</button>
+                            </div>
+                        </div>
+                        <div class="grid-4" style="margin-top: 15px; align-items: end;">
+                            <div class="input-group" style="margin-bottom:0"><label>Start Date</label><input type="date" id="report-start" class="form-control" value="${startDate}"></div>
+                            <div class="input-group" style="margin-bottom:0"><label>End Date</label><input type="date" id="report-end" class="form-control" value="${endDate}"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- KPI Cards -->
+                    <div class="grid-4">
+                        <div class="card glass"><h3>$${totalRevenue.toFixed(2)}</h3><p style="color:var(--success)">Revenue</p></div>
+                        <div class="card glass"><h3>${totalWaste}</h3><p style="color:var(--danger)">Waste Events</p></div>
+                        <div class="card glass"><h3>${alasql(`SELECT COUNT(*) as cnt FROM transactions WHERE type='RECEIVE' ${dateFilter}`)[0].cnt}</h3><p style="color:var(--primary)">Restock Events</p></div>
+                        <div class="card glass"><h3>${salesTrend.length}</h3><p style="color:var(--warning)">Active Days</p></div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="grid-2">
+                        <div class="card glass">
+                            <h4>Sales Trend</h4>
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                        <div class="card glass">
+                            <h4>Sales by Category</h4>
+                            <canvas id="catChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Tables -->
+                    <div class="grid-2">
+                        <div class="card glass">
+                            <h4>Top Selling Items</h4>
+                            <div class="table-container">
+                                <table>
+                                    <thead><tr><th>Item</th><th>Units</th><th>Total</th></tr></thead>
+                                    <tbody>
+                                        ${alasql(`SELECT details, COUNT(*) as units, SUM(amount) as total FROM transactions WHERE type='SALE' ${dateFilter} GROUP BY details ORDER BY total DESC LIMIT 5`).map(r => `
+                                            <tr><td>${r.details}</td><td>${r.units}</td><td>$${r.total.toFixed(2)}</td></tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card glass">
+                            <h4>Recent Waste Logs</h4>
+                             <div class="table-container">
+                                <table>
+                                    <thead><tr><th>Reason</th><th>Time</th></tr></thead>
+                                    <tbody>
+                                        ${alasql(`SELECT details, created_at FROM transactions WHERE type='WASTE' ${dateFilter} ORDER BY id DESC LIMIT 5`).map(r => `
+                                            <tr><td>${r.details}</td><td>${new Date(r.created_at).toLocaleDateString()}</td></tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Initialize Charts
+                new Chart(document.getElementById('trendChart'), {
+                    type: 'line',
+                    data: {
+                        labels: salesTrend.map(d => d.date),
+                        datasets: [{
+                            label: 'Revenue',
+                            data: salesTrend.map(d => d.total),
+                            borderColor: '#6366f1',
+                            tension: 0.4,
+                            fill: true,
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)'
+                        }]
+                    },
+                    options: { responsive: true, scales: { y: { beginAtZero: true } } }
+                });
+
+                new Chart(document.getElementById('catChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: catSales.map(d => d.category),
+                        datasets: [{
+                            label: 'Sales',
+                            data: catSales.map(d => d.total),
+                            backgroundColor: ['#10b981', '#f59e0b', '#ec4899', '#6366f1']
+                        }]
+                    },
+                    options: { responsive: true }
+                });
+            }
+
+            // --- Functionality Helpers ---
+
+            filterInventory(query) {
+                const rows = document.querySelectorAll('#inventory-table tbody tr');
+                rows.forEach(row => {
+                    const text = row.innerText.toLowerCase();
+                    row.style.display = text.includes(query.toLowerCase()) ? '' : 'none';
+                });
+            }
+
+            openEditItemModal(id) {
+                const item = alasql(`SELECT * FROM inventory WHERE id = ${id}`)[0];
+                this.showModal("Edit Inventory Item", `
+                    <form onsubmit="app.submitEditItem(event, ${id})">
+                        <div class="input-group"><label>Name</label><input id="edit-name" class="form-control" value="${item.name}" required></div>
+                        <div class="input-group"><label>Category</label><input id="edit-cat" class="form-control" value="${item.category}" required></div>
+                        <div class="grid-2">
+                            <div class="input-group"><label>Qty</label><input id="edit-qty" type="number" class="form-control" value="${item.qty}" required></div>
+                            <div class="input-group"><label>Unit</label><input id="edit-unit" class="form-control" value="${item.unit}" required></div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="input-group"><label>Cost</label><input id="edit-cost" type="number" step="0.01" class="form-control" value="${item.cost}" required></div>
+                            <div class="input-group"><label>Min Level</label><input id="edit-min" type="number" class="form-control" value="${item.min_level}" required></div>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%; justify-content:center;">Update Item</button>
+                    </form>
+                `);
+            }
+
+            submitEditItem(e, id) {
+                e.preventDefault();
+                alasql(`UPDATE inventory SET 
+                    name = '${document.getElementById('edit-name').value}',
+                    category = '${document.getElementById('edit-cat').value}',
+                    qty = ${document.getElementById('edit-qty').value},
+                    unit = '${document.getElementById('edit-unit').value}',
+                    cost = ${document.getElementById('edit-cost').value},
+                    min_level = ${document.getElementById('edit-min').value}
+                    WHERE id = ${id}
+                `);
+                this.closeModal();
+                this.inventory(document.getElementById('main-view'));
+                this.showToast('Item Updated Successfully');
+            }
+
+            showStockAlerts() {
+                const lowStock = alasql('SELECT * FROM inventory WHERE qty <= min_level');
+                const content = lowStock.length ? `
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Item</th><th>Stock</th><th>Min</th></tr></thead>
+                            <tbody>${lowStock.map(i => `<tr><td>${i.name}</td><td style="color:var(--danger)">${i.qty} ${i.unit}</td><td>${i.min_level}</td></tr>`).join('')}</tbody>
+                        </table>
+                    </div>` : '<p style="padding:20px; text-align:center;">No stock alerts active.</p>';
+                this.showModal("Stock Alerts", content);
+            }
+
+            showWasteEvents() {
+                const waste = alasql("SELECT * FROM transactions WHERE type='WASTE' ORDER BY id DESC LIMIT 10");
+                const content = waste.length ? `
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Details</th><th>Time</th></tr></thead>
+                            <tbody>${waste.map(i => `<tr><td>${i.details}</td><td>${new Date(i.created_at).toLocaleDateString()}</td></tr>`).join('')}</tbody>
+                        </table>
+                    </div>` : '<p style="padding:20px; text-align:center;">No waste recorded.</p>';
+                this.showModal("Recent Waste", content);
+            }
+
+            // --- Simulation Logic ---
+
+            simulateRandomSale() {
+                const recipe = alasql('SELECT * FROM recipes ORDER BY RANDOM() LIMIT 1')[0];
+                if (recipe) this.processSale(recipe.id);
+            }
+
+            processSale(recipeId) {
+                const recipe = alasql(`SELECT * FROM recipes WHERE id = ${recipeId}`)[0];
+                const ingredients = alasql(`SELECT * FROM recipe_ingredients WHERE recipe_id = ${recipeId}`);
+
+                // Deduct Inventory
+                ingredients.forEach(ing => {
+                    alasql(`UPDATE inventory SET qty = qty - ${ing.qty} WHERE id = ${ing.inventory_id}`);
+                });
+
+                alasql(`INSERT INTO transactions VALUES (NULL, 'SALE', '${recipe.name}', ${recipe.price}, '${new Date().toISOString()}')`);
+                this.showToast(`Sold 1x ${recipe.name}`, 'success');
+
+                // If dashboard is open, refresh stats
+                if (document.querySelector('.stat-value')) this.dashboard(document.getElementById('main-view'));
+            }
+
+            // --- Previous Methods (Purchasing, Integrations, Receiving etc. kept same or slightly adapted) ---
+            integrations(container) {
+                const systems = alasql('SELECT * FROM integrations');
+                container.innerHTML = `
+                    <div class="grid-2">
+                         ${systems.map(s => `
+                            <div class="card glass" style="display: flex; align-items: center; justify-content: space-between; border-left: 4px solid ${s.status === 'Connected' ? 'var(--success)' : s.status === 'Syncing' ? 'var(--warning)' : 'var(--danger)'}">
+                                <div>
+                                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;">${s.type}</div>
+                                    <h3 style="margin: 5px 0;">${s.name}</h3>
+                                    <div style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-regular fa-clock"></i> Last Sync: ${new Date(s.last_sync).toLocaleTimeString()}</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <span class="badge ${s.status === 'Connected' ? 'badge-success' : s.status === 'Syncing' ? 'badge-neutral' : 'badge-danger'}">${s.status}</span>
+                                </div>
+                            </div>
+                         `).join('')}
+                    </div>
+                `;
+            }
+
+            purchasing(container) {
+                const lowStock = alasql(`SELECT i.name, i.qty, i.min_level, s.name as supplier FROM inventory i JOIN suppliers s ON i.supplier_id = s.id WHERE i.qty <= i.min_level`);
+                const pos = alasql('SELECT * FROM purchase_orders ORDER BY id DESC');
+
+                container.innerHTML = `
+                    <div class="grid-2">
+                        <div class="card glass">
+                            <h3>Auto-Generated PO</h3>
+                            <p style="margin: 10px 0 20px; color: var(--text-muted);">Detected ${lowStock.length} items below par level.</p>
+                            ${lowStock.length > 0 ? `
+                            <div class="table-container">
+                                <table><thead><tr><th>Item</th><th>Cur</th><th>Min</th><th>Sup</th></tr></thead><tbody>${lowStock.map(i => `<tr><td>${i.name}</td><td style="color:var(--danger)">${i.qty}</td><td>${i.min_level}</td><td>${i.supplier}</td></tr>`).join('')}</tbody></table>
+                            </div>
+                            <button class="btn btn-primary" style="margin-top:20px; width: 100%; justify-content: center;" onclick="app.createPO()">Send PO</button>
+                            ` : '<p style="color:var(--success)">Inventory Healthy</p>'}
+                        </div>
+                        <div class="card glass">
+                            <h3>Order History</h3>
+                            <div class="table-container">
+                                <table><thead><tr><th>ID</th><th>Status</th><th>Date</th></tr></thead><tbody>
+                                    ${pos.length ? pos.map(p => `<tr><td>#${p.id}</td><td><span class="badge ${p.status == 'Pending' ? 'badge-warning' : 'badge-success'}">${p.status}</span></td><td>${new Date(p.created_at).toLocaleDateString()}</td></tr>`).join('') : '<tr><td>No orders</td></tr>'}
+                                </tbody></table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            createPO() {
+                alasql(`INSERT INTO purchase_orders VALUES (NULL, 1, 'Auto Order', 0, 'Pending', '${new Date().toISOString()}')`);
+                this.showToast('PO Sent Successfully', 'success');
+                this.purchasing(document.getElementById('main-view'));
+            }
+
+            receiving(container) {
+                const items = alasql('SELECT * FROM inventory');
+                container.innerHTML = `
+                    <div class="grid-2">
+                        <div class="card glass">
+                            <h3>Receive Stock</h3>
+                            <form onsubmit="app.handleReceive(event)" style="margin-top: 20px;">
+                                <div class="input-group"><label>Item</label><select id="rec-id" class="form-control">${items.map(i => `<option value="${i.id}">${i.name}</option>`).join('')}</select></div>
+                                <div class="input-group"><label>Qty</label><input id="rec-qty" type="number" class="form-control" required></div>
+                                <button class="btn btn-primary" style="width: 100%;">Update Stock (IN)</button>
+                            </form>
+                        </div>
+                    </div>`;
+            }
+
+            handleReceive(e) {
+                e.preventDefault();
+                const id = document.getElementById('rec-id').value;
+                const qty = document.getElementById('rec-qty').value;
+                alasql(`UPDATE inventory SET qty = qty + ${qty} WHERE id = ${id}`);
+                alasql(`INSERT INTO transactions VALUES (NULL, 'RECEIVE', 'Stock IN (ID:${id})', 0, '${new Date().toISOString()}')`);
+                this.showToast('Stock Received', 'success');
+                e.target.reset();
+            }
+
+            // --- Simulation & Utils ---
+            simulateCheckIn() {
+                alasql('UPDATE inventory SET qty = qty - 1 WHERE id IN (5, 8, 9)'); // Soap, Shampoo, Chips
+                alasql('UPDATE inventory SET qty = qty - 2 WHERE id = 7'); // Towels
+                alasql(`INSERT INTO transactions VALUES (NULL, 'CHECK-IN', 'Room 304 (Linen/Minibar)', 0, '${new Date().toISOString()}')`);
+                this.showToast('Check-in processed', 'success');
+                if (document.querySelector('.stat-value')) this.dashboard(document.getElementById('main-view'));
+            }
+
+            simulateRandomWaste() {
+                const item = alasql('SELECT * FROM inventory ORDER BY RANDOM() LIMIT 1')[0];
+                if (item) {
+                    alasql(`UPDATE inventory SET qty = qty - 1 WHERE id = ${item.id}`);
+                    alasql(`INSERT INTO transactions VALUES (NULL, 'WASTE', 'Spoilage: ${item.name}', 0, '${new Date().toISOString()}')`);
+                    this.showToast(`Logged Waste: ${item.name}`, 'danger');
+                    if (document.querySelector('.stat-value')) this.dashboard(document.getElementById('main-view'));
+                }
+            }
+
+            simulateDelivery() {
+                const item = alasql('SELECT * FROM inventory ORDER BY RANDOM() LIMIT 1')[0];
+                if (item) {
+                    alasql(`UPDATE inventory SET qty = qty + 10 WHERE id = ${item.id}`);
+                    alasql(`INSERT INTO transactions VALUES (NULL, 'RECEIVE', 'Delivery: ${item.name} (+10)', 0, '${new Date().toISOString()}')`);
+                    this.showToast(`Received 10x ${item.name}`, 'success');
+                    if (document.querySelector('.stat-value')) this.dashboard(document.getElementById('main-view'));
+                }
+            }
+
+            // ... Modal/Toast Utils ...
+            showModal(title, content) {
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-content').innerHTML = content;
+                document.getElementById('generic-modal').classList.add('open');
+            }
+            closeModal() { document.getElementById('generic-modal').classList.remove('open'); }
+            showToast(msg, type = 'success') {
+                const toast = document.createElement('div'); toast.className = 'toast';
+                toast.style.borderColor = type === 'success' ? 'var(--primary)' : 'var(--danger)';
+                toast.innerHTML = `<i class="fa-solid fa-${type === 'success' ? 'check' : 'circle-exclamation'}" style="color:${type === 'success' ? 'var(--primary)' : 'var(--danger)'}"></i> ${msg}`;
+                document.getElementById('toast-container').appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+            // Other necessary but unchanged methods like openAddItemModal, openAddSupplierModal etc would be here...
+            openAddItemModal() {
+                this.showModal("Add New Inventory Item", `
+                    <form onsubmit="app.submitNewItem(event)">
+                        <div class="input-group"><label>Name</label><input id="new-name" class="form-control" required></div>
+                        <div class="input-group"><label>Category</label><input id="new-cat" class="form-control" required></div>
+                        <div class="grid-2">
+                            <div class="input-group"><label>Qty</label><input id="new-qty" type="number" class="form-control" required></div>
+                            <div class="input-group"><label>Unit</label><input id="new-unit" class="form-control" required></div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="input-group"><label>Cost</label><input id="new-cost" type="number" step="0.01" class="form-control" required></div>
+                            <div class="input-group"><label>Min Level</label><input id="new-min" type="number" class="form-control" required></div>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%; justify-content:center;">Save Item</button>
+                    </form>
+                `);
+            }
+            submitNewItem(e) {
+                e.preventDefault();
+                alasql(`INSERT INTO inventory (name, category, qty, unit, cost, min_level, location, supplier_id) VALUES ('${document.getElementById('new-name').value}', '${document.getElementById('new-cat').value}', ${document.getElementById('new-qty').value}, '${document.getElementById('new-unit').value}', ${document.getElementById('new-cost').value}, ${document.getElementById('new-min').value}, 'Storage', 1)`);
+                this.closeModal(); this.inventory(document.getElementById('main-view')); this.showToast('Item Added');
+            }
+            settings(container) {
+                container.innerHTML = `
+                    <div class="card glass" style="max-width:500px">
+                        <h3>System Configuration</h3>
+                        <div style="margin-top:20px;">
+                            <h4 style="color:var(--text-muted); text-transform:uppercase; font-size:0.8rem; margin-bottom:10px;">Data Management</h4>
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn btn-primary" onclick="app.exportCSV()"><i class="fa-solid fa-download"></i> Export CSV</button>
+                                <button class="btn btn-danger" onclick="app.resetDatabase()"><i class="fa-solid fa-trash"></i> Wipe Database</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            exportCSV() {
+                const data = alasql('SELECT * FROM inventory');
+                let csv = "data:text/csv;charset=utf-8,ID,Name,Category,Qty,Unit,Cost,Location\n" + data.map(i => Object.values(i).join(',')).join('\n');
+                const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "inventory.csv"; link.click();
+            }
+        }
+
+        const app = new HospiflowSQL();
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"version":"2024.11.0","token":"e3c1c9af36de41759418005494a48906","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+
+</html>
